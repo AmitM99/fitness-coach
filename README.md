@@ -10,8 +10,6 @@
 ![PWA](https://img.shields.io/badge/PWA-5a0fc8?logo=pwa&logoColor=white)
 ![Cloudflare Pages](https://img.shields.io/badge/Cloudflare_Pages-f38020?logo=cloudflare&logoColor=white)
 
-> 🇮🇱 אפליקציית אימונים ותזונה אישית שכל הנתונים בה נשמרים על המכשיר בלבד, ו-Claude נותן משוב שבועי.
-
 ![Coach screens: Today, Train, Results and Weekly Review](assets/screens.png)
 
 <sub>The screenshots use the fictional demo athlete in `demo/`. No real data.</sub>
