@@ -1,7 +1,7 @@
 /**
  * Builds the static datasets the app ships with.
  *
- * Sources (both fetched live, nothing invented — see coach-app-vision.md #3):
+ * Sources (both fetched live, nothing invented):
  *   1. Exercises  — github.com/hasaneyldrm/exercises-dataset (MIT structure,
  *                   media © Gym visual, redistributed with permission).
  *   2. Nutrition  — מאגר התזונה הלאומי הישראלי, משרד הבריאות, via data.gov.il

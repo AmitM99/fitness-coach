@@ -1,6 +1,6 @@
 /**
  * Downloads exercise media locally so the running app makes zero external
- * requests (coach-app-vision.md #1 — full privacy).
+ * requests (full privacy).
  *
  *   npm run data:media        thumbnails only  (~1,324 files, ~8 MB)
  *   npm run data:media:gifs   thumbnails + animations (~123 MB)

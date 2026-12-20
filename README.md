@@ -1,218 +1,84 @@
-# Coach — מאמן אישי פרטי
+# Coach
 
-אפליקציית אימונים חד-משתמשית. כל הנתונים נשמרים במכשיר שלך בלבד (IndexedDB) —
-אין חשבון, אין שרת, אין אנליטיקס.
+**A private, local-first training and nutrition tracker, with Claude as the weekly coach.**
 
-## הפעלה
+![React](https://img.shields.io/badge/React_18-20232a?logo=react&logoColor=61dafb)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646cff?logo=vite&logoColor=white)
+![Tailwind](https://img.shields.io/badge/Tailwind-0f172a?logo=tailwindcss&logoColor=38bdf8)
+![IndexedDB](https://img.shields.io/badge/IndexedDB_(Dexie)-555)
+![PWA](https://img.shields.io/badge/PWA-5a0fc8?logo=pwa&logoColor=white)
+![Cloudflare Pages](https://img.shields.io/badge/Cloudflare_Pages-f38020?logo=cloudflare&logoColor=white)
+
+> 🇮🇱 אפליקציית אימונים ותזונה אישית שכל הנתונים בה נשמרים על המכשיר בלבד, ו-Claude נותן משוב שבועי.
+
+![Coach screens: Today, Train, Results and Weekly Review](assets/screens.png)
+
+<sub>The screenshots use the fictional demo athlete in `demo/`. No real data.</sub>
+
+## Why I built it
+
+I trained with a personal trainer for almost a year. When that ended, I missed having someone follow my workouts and nutrition
+and tell me what to change. So I built the coach I was missing: an app for logging training, weight and food,
+that turns each week into a clear summary and sends it to Claude for feedback and an updated plan.
+I built it with Claude Code and use it every day from my phone.
+
+## Highlights
+
+- **Local-first, no backend.** Every set, weigh-in and progress photo lives in IndexedDB on the device.
+  No accounts, no analytics. The only outbound request is the optional "Ask Claude" call, made only when the user taps it.
+- **Session player.** Set-by-set logging, an automatic rest timer (sound, vibration and notification can each be switched off),
+  comparison with last time, supersets, mid-workout exercise swaps, and a minimised session bar that follows you across screens.
+- **Programs.** Days, exercises, sets, reps and rest, with a rotation that always knows which workout is next.
+- **1,324-exercise library** with filters, instructions and hand-written Hebrew form cues for 812 of them.
+- **Progress.** Bodyweight trend, weekly training volume per muscle, a training calendar, measurements and progress photos.
+- **Weekly Review.** Builds one structured summary of the week: training, volume, PRs, weight, nutrition and how it felt,
+  plus the athlete profile (goals, limits, injuries). You can copy it into any Claude chat or send it straight to the Anthropic API.
+- **You own the data.** Full JSON backup and restore with validation, plus CSV exports for spreadsheets.
+- **Installable PWA** that runs full-screen from the iPhone home screen.
+
+## Engineering notes
+
+| Decision | Why |
+|---|---|
+| Dexie over raw IndexedDB | Typed schema, migrations and live queries (`useLiveQuery`) that keep every screen reactive without a state library. |
+| Datasets built at build time | `scripts/build-data.mjs` pulls the exercise and nutrition datasets from their sources and bundles them, so the running app never calls a third party. Nothing is invented: a value missing in the source stays empty. |
+| Strict security headers | CSP limits `connect-src` to the app itself and `api.anthropic.com`. Headers also set `X-Frame-Options: DENY` and no referrer. See `public/_headers`. |
+| Hardened import | Backups are size-capped and validated before anything is written. Restore can merge into or replace the existing data. |
+| Cache strategy | Hashed assets are immutable, `index.html` and the service worker are never cached, so a phone can't get stuck on an old build. |
+| Estimated 1RM | Epley formula (`weight × (1 + reps/30)`), hidden above 15 reps where it stops being reliable. |
+
+## Tech stack
+
+React 18 · TypeScript · Vite · Tailwind CSS · Dexie (IndexedDB) · React Router · Recharts · Service worker / PWA · Cloudflare Pages
+
+## Run it locally
 
 ```bash
 npm install
-npm run data:build       # מוריד ובונה את מאגרי התרגילים והתזונה (חד-פעמי)
-npm run data:media:gifs  # מוריד תמונות + אנימציות לכל 1,324 התרגילים (~137MB, חד-פעמי)
-npm run dev
+npm run data:build        # fetch and build the exercise and nutrition datasets (one-off)
+npm run data:media        # exercise images, ~11 MB (or data:media:gifs for animations, ~137 MB)
+npm run dev               # http://localhost:5180
 ```
 
-> `data:media` (בלי `:gifs`) מוריד תמונות סטטיות בלבד — ~11MB. שתי הפקודות
-> מדלגות על קבצים שכבר ירדו, אז אפשר להריץ שוב בלי חשש.
+To explore with sample data, open **More → Data & Backup → Restore** and load `demo/demo-backup.json`,
+a fictional athlete with about eight weeks of history. Use a clean browser profile, because "replace" overwrites existing data.
 
-האפליקציה תרוץ על `http://localhost:5180`.
+`node scripts/make-demo.mjs` regenerates the demo so that its dates end yesterday.
 
-### שימוש מהאייפון
-
-1. ודא שהמחשב והאייפון על **אותה רשת Wi-Fi**. כדאי שזו תהיה רשת הבית ולא רשת ציבורית — שרת הפיתוח פתוח לכל מי שברשת.
-2. במחשב: `npm run dev:lan` (ולא `npm run dev`, שנגיש רק מהמחשב עצמו). בטרמינל תופיע שורת `Network` עם כתובת כמו
-   `http://<your-computer-ip>:5180` — זו הכתובת של המחשב ברשת הביתית.
-3. באייפון פתח **Safari** (לא כרום) והקלד את הכתובת הזו.
-4. לחץ על כפתור השיתוף (ריבוע עם חץ למעלה) → **הוסף למסך הבית**.
-5. עכשיו יש אייקון "Coach" במסך הבית שנפתח במסך מלא, בלי סרגל של דפדפן.
-
-**חשוב:** בשיטה הזו המחשב חייב להיות דלוק ועם `npm run dev` רץ בכל פעם שאתה
-פותח את האפליקציה בטלפון. הכתובת גם עשויה להשתנות אחרי אתחול של הראוטר — אז
-פשוט תסתכל שוב על שורת ה‑Network בטרמינל.
-
-**כדי שהאפליקציה תעבוד בלי המחשב:** ראה "פריסה" למטה.
-
-> הנתונים נשמרים בדפדפן שבו השתמשת. מחשב ואייפון = שני מאגרים נפרדים.
-> להעברה ביניהם: **More → Data & Backup → Download backup**, ואז שחזור בצד השני.
-
-### נתוני דמו
-
-`demo/demo-backup.json` הוא גיבוי של מתאמנת בדויה ("דנה (דמו)") עם כ-8 שבועות
-היסטוריה: תוכנית A/B/C, אימוני כוח, ריצות, שינה, משקל, תזונה וסקירה שבועית.
-כל הנתונים מומצאים. לטעינה: **More → Data & Backup → Restore**, בדפדפן נקי
-(שחזור במצב "replace" מוחק את הנתונים הקיימים באותו דפדפן).
-
-ליצירה מחדש עם תאריכים שמסתיימים אתמול:
-
-```bash
-node scripts/make-demo.mjs
-```
-
-## מה יש באפליקציה
-
-| מסך | מה הוא עושה |
-|---|---|
-| **Today** | היום שלך: האימון המתוכנן, שקילה מהירה, סיכום תזונה |
-| **Train** | תוכניות אימון — ימים, תרגילים, סטים/חזרות/מנוחה, סופרסטים, ייבוא/ייצוא |
-| **Session** | נגן האימון: תיעוד סט-אחר-סט, טיימר מנוחה, השוואה לפעם הקודמת, החלפת תרגיל |
-| **מזעור אימון** | חץ למטה בראש מסך האימון ממזער אותו. פס כתום קבוע מעל התפריט מחזיר אליו מכל מסך |
-| **טיימר מנוחה** | מתחיל לבד בסימון סט. בין סטים לפי התוכנית, ובין תרגילים ארוך יותר עם שם התרגיל הבא. צליל, רטט והתראה — כל אחד ניתן לכיבוי |
-| **הערות תרגיל** | פתק על תרגיל בתוך אימון. נכנס לסיכום השבועי מתחת למספרים, ולייצוא ה‑CSV |
-| **How this works** | מדריך בתוך האפליקציה: מה נדרש ממך, מה קורה לבד, ומה לא מסתנכרן |
-| **Athlete Profile** | מטרות, מגבלות, פציעות והעדפות — נכנס אוטומטית לכל סיכום שבועי |
-| **Library** | 1,324 תרגילים עם סינון, הוראות באנגלית ודגשי ביצוע בעברית |
-| **Progress** | גרף משקל, נפח אימון שבועי, היקפים, תמונות התקדמות |
-| **Nutrition** | תיעוד מול יעד יומי (מינימלי בכוונה) |
-| **Weekly Review** | מרכז את כל השבוע לסיכום אחד ושולח ל‑Claude למשוב |
-| **Data & Backup** | ייצוא JSON מלא + CSV לאקסל, שחזור, מחיקה |
-
-## פריסה — שהאפליקציה תעבוד בלי המחשב
-
-מתארחת ב‑Cloudflare Pages ומוגנת בסיסמה דרך Cloudflare Access. **הנתונים שלך
-לא עולים לשום מקום** — רק הקוד והמאגרים. האימונים, המשקל והתמונות ממשיכים
-להישמר אך ורק בדפדפן של המכשיר.
-
-הגנת הסיסמה חשובה גם מבחינת רישוי: המדיה היא © Gym visual, ואתר פומבי עם
-177MB של התמונות שלהם הוא הפצה מחדש שההרשאה במאגר המקורי לא בהכרח מכסה.
-
-**למה Cloudflare ולא Netlify:** ב‑Netlify הגנת סיסמה היא תכונה בתשלום (Pro),
-כולל דרך `_headers` בחשבונות שנפתחו אחרי ספטמבר 2025. ב‑Cloudflare, Access עם
-קוד חד-פעמי למייל הוא חינם עד 50 משתמשים.
-
-### פעם אחת
-
-```bash
-npx wrangler login
-```
-
-נפתח דפדפן, מתחברים לחשבון Cloudflare (אם אין — נרשמים, חינם).
-
-### בכל פעם שרוצים לעדכן
-
-```bash
-npm run deploy
-```
-
-בונה ומעלה. בפעם הראשונה תישאל אם ליצור פרויקט בשם `coach` — אשר.
-
-### הגנת הסיסמה (פעם אחת, אחרי הפריסה הראשונה)
-
-צריך לטפל בשתי כתובות בנפרד — Cloudflare מפריד ביניהן.
-
-**א׳ — כתובות התצוגה המקדימה** (נוצרות בכל העלאה):
-`Workers & Pages → coach → Settings → General → Preview access → Restrict previews`
-
-**ב׳ — הכתובת הראשית:**
-`Zero Trust → Access controls → Applications → Create new application → Self-hosted`
-
-בשלב ה‑Domain התפריט מציג רק דומיינים שבבעלותך, ו‑pages.dev אינו כזה — לחץ
-**Switch to custom input** והקלד את הכתובת המלאה. אחר כך: `Action: Allow`,
-`Include: Emails` → המייל שלך, ושיטת התחברות **One-time PIN**.
-
-מעכשיו כל כניסה שולחת קוד למייל שלך. **בדיקה:** פתח את הכתובת בחלון פרטי —
-אם היא מבקשת התחברות, הנעילה עובדת. הממשק של Cloudflare משתנה מדי כמה
-חודשים; אם השמות לא תואמים, חפש את המילים Access ו‑Applications.
-
-### מגבלות שנבדקו
-
-| | הבנייה | מגבלת Cloudflare |
-|---|---|---|
-| מספר קבצים | 2,676 | 20,000 |
-| הקובץ הגדול ביותר | 2.1MB | 25MiB |
-| גודל כולל | 182MB | — |
-
-### בנייה בלי מדיה
-
-אם בשלב כלשהו תרצה בנייה קלה (5MB, בלי תמונות):
-
-```bash
-npm run build:nomedia    # יוצר dist-nomedia/
-```
-
-אפשר גם להצביע על מקור מדיה חיצוני במקום לארח אותה:
-`VITE_MEDIA_BASE=https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main npm run build`
-
-לאירוח בתת-נתיב (כמו GitHub Pages): `VITE_BASE=/repo-name/ npm run build`
-
-## מחזור התכנון
-
-התוכנית בנויה כ**בלוק** — תאריך התחלה + מספר שבועות (ברירת מחדל 4). מסך Train
-מציג באיזה שבוע אתה נמצא, וכשהבלוק נגמר הוא מסמן שהגיע הזמן לתכנן מחדש.
-
-**רוטציה (A → B → C):** תוכנית בלי ימים קבועים. מסך Today מציע תמיד את האימון
-הבא בתור לפי מה שהושלם לאחרונה — כך שבוע שמפספסים לא שובר כלום. מתאים לתדירות
-משתנה של 2-3 אימונים.
-
-**ייבוא תוכנית:** `Train → Import a program file`. קובץ JSON עם התוכנית נטען
-בלחיצה אחת במקום הקלדה ידנית. תוכניות מוכנות נמצאות בתיקיית `programs/`.
-ייצוא: `Program settings → Export program`.
-
-**החלפת תרגיל:** כפתור ההחלפה (⇄) קיים גם בעורך התוכנית וגם תוך כדי אימון.
-הוא פותח את הבורר כשהוא מסונן לתרגילים שעובדים על אותו שריר, ומעדיף את אותו
-סוג ציוד. הסטים והחזרות נשמרים, המשקל מתאפס.
-
-## הביקורת השבועית
-
-`More → Weekly Review` בונה סיכום של כל מה שתועד באותו שבוע — אימונים, נפח,
-שיאים, משקל, תחושות והערות.
-
-- **בלי מפתח API:** לחץ **Copy** והדבק בשיחה רגילה עם Claude.
-- **עם מפתח API:** הזן אותו ב‑Settings ולחץ **Ask Claude for feedback**.
-  זו הבקשה היחידה שיוצאת מהאפליקציה החוצה, ורק בלחיצה מפורשת שלך.
-  המפתח נשמר במכשיר בלבד ולא נכלל בגיבוי אלא אם סימנת זאת במפורש.
-
-מפתח מ‑[console.anthropic.com](https://console.anthropic.com/settings/keys).
-
-## מקורות הנתונים
-
-הכול מגיע ממאגרים אמיתיים. שום ערך קלורי או פרט תרגיל לא הומצא — היכן שאין
-נתון במקור, השדה נשאר ריק לעריכה ידנית.
-
-- **תרגילים** — [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset).
-  המבנה ברישיון MIT. **המדיה (תמונות/GIF) בזכויות © Gym visual** ומופצת שם
-  ברשות בהפחתת רזולוציה. מותר לשימוש אישי; לשימוש מסחרי נדרש רישיון נפרד
-  מ‑[gymvisual.com](https://gymvisual.com/).
-- **תזונה** — [מאגר התזונה הלאומי הישראלי, משרד הבריאות](https://data.gov.il/dataset/nutrition-database)
-  דרך data.gov.il, ברישיון פתוח. 4,624 פריטים עם שמות בעברית ובאנגלית.
-
-הרצה חוזרת של `npm run data:build` מרעננת את שני המאגרים מהמקור.
-
-## דגשי ביצוע בעברית
-
-812 מתוך 1,324 התרגילים כוללים דגשי ביצוע בעברית שנכתבו ידנית (לא תרגום מכונה)
-עבור דפוסי התנועה המרכזיים — סקוואט, דדליפט, לחיצות, משיכות וכו'. השאר מציגים
-את ההוראות המקוריות באנגלית.
-
-להוספה או עריכה: `scripts/build-data.mjs`, מערך `HE_CUES`. ההתאמה היא לפי
-מחרוזת בשם התרגיל, מהספציפי לכללי. אחרי עריכה הרץ `npm run data:build`.
-
-## מבנה
+## Project structure
 
 ```
-scripts/build-data.mjs   בניית מאגרי התרגילים והתזונה
-scripts/fetch-media.mjs  הורדת מדיה מקומית
-src/db/                  סכמת Dexie + טעינה ראשונית
-src/lib/                 תאריכים, חישובי אימון, ביקורת שבועית, גיבוי
-src/features/            מסכים לפי תחום
-public/data/             המאגרים הבנויים (נוצרים ע"י data:build)
+scripts/        dataset build, media fetch, demo generator
+src/db/         Dexie schema and first-run seed
+src/lib/        training maths, weekly review, backup/restore, dates, notifications
+src/features/   one folder per area: today, train, progress, exercises, nutrition, review, more
+public/         PWA manifest, service worker, Cloudflare headers
 ```
 
-## שיתוף עם עוד אנשים
+## Data sources and licences
 
-אין צורך בקוד. הוסף את המייל שלהם למדיניות ב‑Cloudflare Access
-(`Zero Trust → Access controls → Applications → coach → Policies`) — וזהו.
-
-כל דפדפן מחזיק מאגר IndexedDB נפרד, כך שכל אחד מקבל אפליקציה ריקה ופרטית
-משלו: פרופיל משלו, תוכניות משלו, היסטוריה משלו. **אף אחד לא רואה את הנתונים
-של אף אחד** — כולל אתה.
-
-מה שזה **לא** נותן: תצוגת מאמן, מעקב אחרי ההתקדמות שלהם, או תוכניות משותפות.
-לכל אלה צריך שרת ובסיס נתונים מרכזי, וזה סותר את דרישת הפרטיות שהאפליקציה
-נבנתה סביבה.
-
-## הערות
-
-- **1RM משוער** מחושב בנוסחת אפלי `משקל × (1 + חזרות/30)`. זה אומדן; מעל 15
-  חזרות הוא מפסיק להיות אמין ולכן לא מוצג.
-- **נפח** = משקל × חזרות, על סטים שסומנו כהושלמו בלבד (בלי חימום).
-- `public/data/` ו‑`public/exercise-media/` נוצרים מהסקריפטים ואינם בגיט.
+- **Exercises:** [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset). The data structure is MIT-licensed.
+  The images and GIFs are © [Gym visual](https://gymvisual.com/), redistributed there with permission for personal use.
+  For that reason the media is not committed here, and the hosted build sits behind authentication.
+- **Nutrition:** [Israeli National Nutrition Database](https://data.gov.il/dataset/nutrition-database) (Ministry of Health, via data.gov.il, open licence). 4,624 foods with Hebrew and English names.

@@ -3,7 +3,7 @@ import Dexie, { type Table } from 'dexie';
 /**
  * Everything lives in IndexedDB on this device. Nothing is ever uploaded —
  * the only network call the app makes is the weekly review, and only when the
- * user presses the button (see coach-app-vision.md #1).
+ * user presses the button.
  */
 
 /* ---------- static reference data (seeded from /public/data) ---------- */
