@@ -33,3 +33,9 @@ archive/cardio-2026-10/sync/
 dist-nomedia/
 tools/garmin-mcp/.venv/
 __pycache__/
+
+# Personal notes and local tools: kept on this machine only, never published
+coach-app-vision.md
+tools/garmin-mcp/
+archive/
+.claude/
