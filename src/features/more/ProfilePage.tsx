@@ -66,7 +66,7 @@ export default function ProfilePage() {
     >
       <HeNote className="mb-4 text-xs text-ink-500 leading-relaxed">
         זה ההקשר שנוסע יחד עם המספרים. בלי זה, סיכום שבועי הוא רק טבלה — עם זה הוא יודע שיש
-        פציעה ביד, שיש תקרה של 45 דקות, ושאותו אימון לאורך זמן גורם לך לעזוב.
+        שיש פציעה שצריך לעקוף, מגבלת זמן לאימון, ומה גורם לך לוותר.
       </HeNote>
 
       <SectionTitle>Answers</SectionTitle>
